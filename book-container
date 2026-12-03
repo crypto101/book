@@ -1,0 +1,97 @@
+#!/bin/sh
+
+# Share one image recipe while keeping runtime-specific ownership handling here.
+set -eu
+
+usage() {
+    printf 'Usage: %s build | run COMMAND [ARGUMENT...]\n' "$0" >&2
+    printf 'BOOK_CONTAINER_RUNTIME selects container or podman.\n' >&2
+    exit 1
+}
+
+[ "$#" -gt 0 ] || usage
+action=$1
+shift
+case "$action" in
+    build) [ "$#" -eq 0 ] || usage ;;
+    run) [ "$#" -gt 0 ] || usage ;;
+    *) usage ;;
+esac
+
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+host_os=$(uname -s)
+runtime=${BOOK_CONTAINER_RUNTIME:-}
+image=${BOOK_CONTAINER_IMAGE:-localhost/crypto101-book:latest}
+
+ready() {
+    command -v "$1" >/dev/null 2>&1 || return 1
+    case "$1" in
+        podman)
+            REGISTRY_AUTH_FILE="${REGISTRY_AUTH_FILE:-$project_root/containers/public-registry-auth.json}" \
+                podman info >/dev/null 2>&1 ;;
+        container)
+            [ "$host_os" = Darwin ] && container list >/dev/null 2>&1 ;;
+    esac
+}
+
+has_image() {
+    case "$1" in
+        podman)
+            REGISTRY_AUTH_FILE="${REGISTRY_AUTH_FILE:-$project_root/containers/public-registry-auth.json}" \
+                podman image exists "$image" >/dev/null 2>&1 ;;
+        container) container image inspect "$image" >/dev/null 2>&1 ;;
+    esac
+}
+
+if [ -z "$runtime" ]; then
+    for candidate in podman container; do
+        ready "$candidate" || continue
+        if [ "$action" = run ] && ! has_image "$candidate"; then
+            continue
+        fi
+        runtime=$candidate
+        break
+    done
+    if [ -z "$runtime" ]; then
+        printf 'No usable runtime found' >&2
+        if [ "$action" = run ]; then
+            printf ' with image %s' "$image" >&2
+        fi
+        printf '. Start Podman or Apple container, then run %s build.\n' "$0" >&2
+        exit 1
+    fi
+    printf 'Using %s\n' "$runtime" >&2
+fi
+case "$runtime" in
+    container|podman) ;;
+    *) printf 'Unsupported runtime: %s (use container or podman)\n' "$runtime" >&2; exit 1 ;;
+esac
+if ! command -v "$runtime" >/dev/null 2>&1; then
+    printf '%s is not installed or not on PATH. See README.rst for setup.\n' "$runtime" >&2
+    exit 1
+fi
+
+if [ "$runtime" = podman ] && [ -z "${REGISTRY_AUTH_FILE:-}" ]; then
+    # Our base images are public. Avoid inheriting unrelated Docker registry
+    # helpers; callers can explicitly select credentials for private mirrors.
+    REGISTRY_AUTH_FILE="$project_root/containers/public-registry-auth.json"
+    export REGISTRY_AUTH_FILE
+fi
+if [ "$action" = build ]; then
+    exec "$runtime" build --tag "$image" --file "$project_root/containers/Containerfile" "$project_root/containers"
+fi
+
+if [ "$runtime" = container ]; then
+    exec container run --rm --volume "$project_root:/repo" \
+        --user "$(id -u):$(id -g)" --workdir /repo "$image" "$@"
+else
+    # Map the host/VM user to the image's runner account. Passing the macOS
+    # UID directly would refer to a different user inside Podman's Linux VM.
+    volume="$project_root:/repo"
+    if [ "$host_os" = Linux ]; then
+        volume="$volume:Z"
+    fi
+    exec podman run --rm --volume "$volume" \
+        --userns=keep-id:uid=1001,gid=1001 --user 1001:1001 \
+        --workdir /repo "$image" "$@"
+fi

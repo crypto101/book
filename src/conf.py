@@ -24,7 +24,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.mathjax",
     "sphinxcontrib.bibtex",
-    "sphinxcontrib.rsvgconverter",
+    "unique_rsvgconverter",
     "sphinx.ext.imgmath",
     "admonition_templates",
     "subfig",
@@ -75,7 +75,6 @@ todo_include_todos = True
 # https://alabaster.readthedocs.io/en/latest/customization.html#theme-options
 html_theme = "alabaster"
 html_theme_options = {
-    "show_relbars": True,
     "fixed_sidebar": True,
     "github_user": "crypto101",
     "github_repo": "book",

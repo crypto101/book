@@ -117,7 +117,7 @@ image [#]_. We'll then visually inspect the different outputs.
    Information about the macro-structure of the image clearly leaks.
    This becomes less apparent as block sizes increase, but only at
    block sizes far larger than typical block ciphers. Only the first
-   block size (:numref:`fig-ECBDemoIdealizedCiphertext`, a block size of 5
+   block size (:numref:`fig-ECBDemo5px`, a block size of 5
    pixels or 120 bits) is realistic.
 
 
@@ -278,7 +278,7 @@ like a :term:`stream cipher`. These configurations are known as
 :term:`ECB mode`, which we have just seen, is the simplest such :term:`mode of operation`.
 The letters ``ECB`` stand for electronic code book [#]_. For reasons
 we already discussed, :term:`ECB mode` is insecure. Fortunately,
- plenty of other choices exist.
+plenty of other choices exist.
 
 .. [#]
    Traditionally, modes of operation are represented as a
@@ -963,11 +963,14 @@ addition>`.
 Everything in RC4 revolves around a state array and two indexes into
 that array. The array consists of 256 bytes forming a *permutation*:
 that is, all possible index values occur exactly once as a value in the
-array. That means it maps every possible byte value to every possible
-byte value: usually different, but sometimes the same one. We know that
-it's a permutation because :math:`S` starts as one, and all operations
-that modify :math:`S` always swap values, which obviously keeps it a
-permutation.
+array. Each byte value used as an index maps to one byte value stored
+at that index, and no two indexes contain the same value. A value may
+map to itself: for example, :math:`S[42] = 42` is allowed. That is
+different from two indexes mapping to the same value, which a permutation
+does not allow. The array :math:`S` starts as a permutation, and every
+operation that modifies it swaps two entries. A swap changes their
+positions without adding or removing any values, so :math:`S` remains
+a permutation.
 
 RC4 consists of two major components that work on two indexes
 :math:`i, j` and the state array :math:`S`:

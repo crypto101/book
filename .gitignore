@@ -36,5 +36,6 @@ _minted-Crypto101
 .venv
 _build
 _build_*
+_release/
 __pycache__
 mptextmp.mp

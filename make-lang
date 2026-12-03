@@ -1,8 +1,8 @@
 #!/bin/sh
 
-source_language='en'
+set -e
 
-project_root="$(dirname "$(realpath "$0")")"
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 if [ $# -lt 1 ]; then
     # set foreground color to red
@@ -20,9 +20,11 @@ fi >&2
 language="$1"
 shift
 
-if [ "${language}" = "${source_language}" ]; then
-    exec make -C "${project_root}" "$@"
-else
-    export BUILDDIR="_build_${language}"
-    exec make -C "${project_root}" -e SPHINXOPTS="-D language='${language}'" "$@"
-fi
+case "$language" in
+    ''|*[!a-zA-Z0-9_@-]*)
+        printf 'Invalid language code: %s\n' "$language" >&2
+        exit 1
+        ;;
+esac
+
+exec make -C "${project_root}" BUILDDIR="_build_${language}" SPHINXOPTS="${SPHINXOPTS:-} -D language=${language}" "$@"

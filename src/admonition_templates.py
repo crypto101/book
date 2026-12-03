@@ -41,9 +41,6 @@ def latex_visit_canned_admonition_node(self, node):
     if node_title is None:
         node_title = ""
     self.body.append('\n\\begin{%s}{%s}{%s}' % (node.box_class(), node["type"], node_title))
-    if not node_title:
-        # when there's no title, remove the spacing
-        self.body.append("\n\\vspace{-1.4\\baselineskip}")
     if has_latex_floats_counter:
         self.no_latex_floats += 1
 
@@ -149,8 +146,6 @@ def process_canned_admonition_nodes(app, doctree, docname):
             transformer.set_environment(env)
             transformer.add_transforms(app.registry.get_post_transforms())
             transformer.apply_transforms()
-        except ExtensionError:
-            import pdb; pdb.post_mortem()
         finally:
             env.temp_data = backup
 

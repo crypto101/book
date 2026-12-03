@@ -1,0 +1,47 @@
+#!/bin/sh
+
+# Check release completeness against freshly extracted source messages. Preview
+# builds through make-lang deliberately allow incomplete translations.
+set -eu
+
+if [ "$#" -ne 1 ]; then
+    printf 'Usage: %s LANGUAGE\n' "$0" >&2
+    exit 1
+fi
+
+language=$1
+case "$language" in
+    ''|*[!a-zA-Z0-9_@-]*)
+        printf 'Invalid language code: %s\n' "$language" >&2
+        exit 1
+        ;;
+    en) exit 0 ;;
+esac
+
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+cd "$project_root"
+catalog_dir="src/locale/$language/LC_MESSAGES"
+if [ ! -d "$catalog_dir" ]; then
+    printf 'No translation catalogs for %s: expected %s\n' "$language" "$catalog_dir" >&2
+    exit 1
+fi
+
+command -v msgcmp >/dev/null
+command -v msgfmt >/dev/null
+templates=$(mktemp -d "${TMPDIR:-/tmp}/crypto101-gettext.XXXXXX")
+trap 'rm -rf "$templates"' EXIT HUP INT TERM
+make gettext BUILDDIR="$templates"
+found=false
+for template in "$templates"/gettext/*.pot; do
+    [ -f "$template" ] || continue
+    found=true
+    domain=$(basename "$template" .pot)
+    catalog="$catalog_dir/$domain.po"
+    # Missing, untranslated, stale, and fuzzy entries must prevent a release.
+    msgcmp --no-fuzzy-matching "$catalog" "$template"
+    msgfmt --check --output-file=/dev/null "$catalog"
+done
+if [ "$found" = false ]; then
+    printf 'No source message templates were generated.\n' >&2
+    exit 1
+fi
