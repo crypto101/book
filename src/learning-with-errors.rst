@@ -3,16 +3,32 @@
 Learning with errors
 --------------------
 
-Usually, if you discover that your program adds a small random number
-to every answer, you've found a bug. Let's see what happens when Bob
-does it on purpose.
+Bob wants to publish a key that Alice can use to send him a bit. Assume
+Alice already has an authentic copy of Bob's public key. Eve gets to
+see that key and the ciphertext, choose bits, and encrypt them herself.
+She wants to tell whether Alice sent a zero or a one. Bob doesn't
+decrypt messages for Eve or report what he read.
 
-Bob picks two secret numbers, 3 and 5. He publishes a pair of numbers,
-say :math:`(2,1)`, and an answer. To get the answer, he multiplies the
-first number by 3 and the second by 5, then adds the products. That
-gives :math:`2 \times 3 + 1 \times 5 = 11`. He adds a small error,
-in this case 1, and publishes 12. All our answers wrap around at 17,
-like the clock in the :ref:`modular arithmetic appendix <modular-arithmetic>`.
+Bob's private key in our example is a pair of numbers, :math:`s=(3,5)`.
+How can he give Alice something to compute with while keeping that pair
+secret? He makes a table. Each row :math:`i` starts with a fresh pair
+:math:`a_i` whose two entries Bob draws independently and uniformly
+from 0 through 16. For each pair he multiplies matching entries of
+:math:`a_i` and :math:`s` and adds the products. This sum is the *dot
+product*, written :math:`a_i \cdot s`. He adds a small, independently
+sampled error :math:`e_i` and wraps the result around at 17, like the
+clock in the :ref:`modular arithmetic appendix <modular-arithmetic>`.
+Call the result :math:`b_i`. Bob publishes the rows :math:`(a_i,b_i)`.
+
+For example, suppose his first draw is :math:`a_1=(2,1)` and his error
+is :math:`e_1=1`. Here's the rule and the row it produces:
+
+.. math::
+
+   \begin{aligned}
+   b_i &= (a_i \cdot s + e_i) \bmod 17,\\
+   b_1 &= (2 \times 3 + 1 \times 5 + 1) \bmod 17 = 12.
+   \end{aligned}
 
 Here are three examples. You get to see Bob's scratch work. Eve, who
 can read everything Bob publishes, sees only the first and last columns.
@@ -33,14 +49,10 @@ page. For a proposed secret, she can check whether the discrepancies
 are small. Finding a secret that explains a whole stack of noisy rows
 is another matter.
 
-This is the *learning with errors* (LWE) problem :cite:`regev-lwe`.
-In the usual formulation Bob picks each public row uniformly at random
-and samples its error independently from a distribution concentrated
-near zero. Our two secret entries become a vector :math:`s`, the row of
-multipliers becomes a vector :math:`a`, and the number we wrap at is the
-modulus :math:`q`. The *dot product* :math:`a \cdot s` is the sum of
-the pairwise products we just computed. If the error is :math:`e`,
-Bob publishes :math:`a` and :math:`b=(a \cdot s + e) \bmod q`.
+In *learning with errors* (LWE), Bob can use longer vectors for the
+secret and each public row, and a larger modulus :math:`q` in place of
+17. The error distribution concentrates on values near zero
+:cite:`regev-lwe`.
 
 Recovering the secret from those samples is *search* LWE. There's also
 a *decision* question. If someone hands Eve a stack of rows, can she
@@ -52,26 +64,44 @@ Cryptographic parameters put that list far beyond a classroom exercise.
 How Bob reads one bit
 ~~~~~~~~~~~~~~~~~~~~~
 
-Why should errors help Alice send Bob anything? She knows the public
-rows. If she adds some rows together, the exact parts still add up as
-they should. Bob knows how to subtract that exact sum. The errors add up
-too, but if they're small enough, there's room left to carry a message.
+Alice needs several ways to encrypt each bit. If everyone used the same
+public rows every time, Eve could encrypt zero and one under Bob's
+public key and recognize the two results. Alice gets a fresh choice
+by privately flipping one independent fair coin per row each time she
+encrypts. Heads means include the row, tails means leave it out. Bob can
+read the bit for any choice because the rows share his secret.
 
-Suppose Alice wants to send one bit. She picks a random subset of Bob's
-public rows. This time she happens to pick the first and third. Adding
-the pairs gives her :math:`u=(3,4)`. Adding the published answers
-gives her :math:`12+2=14`. For a zero bit she leaves that answer alone.
-For a one bit she moves it about halfway around the clock by adding 8.
-Let's send a one. The value she sends is :math:`v=(14+8)\bmod 17=5`.
-Her ciphertext consists of :math:`u` and :math:`v`.
-
-Bob multiplies the entries in :math:`u` by his secret numbers, just as
-he did when he made the rows. He gets :math:`3 \times 3 + 4 \times 5
-= 29`, or 12 modulo 17. Now he subtracts that from :math:`v`:
+Suppose the flips come up heads, tails, heads. Alice adds the selected
+rows by columns. The first column gives her a vector :math:`u`. The
+second gives her a starting value to which she adds 8 for a one or 0 for
+a zero. Why 8? It's about halfway around our 17-position clock. That
+leaves room to recognize either bit even if there's a little error.
+Writing :math:`m` for her bit and :math:`v` for that last result,
+here's how she encrypts a one:
 
 .. math::
 
-   (5-12) \bmod 17 = 10.
+   \begin{aligned}
+   u &= a_1+a_3 = (2,1)+(1,3) = (3,4),\\
+   v &= (b_1+b_3+8m) \bmod 17 = (12+2+8) \bmod 17 = 5.
+   \end{aligned}
+
+She sends :math:`(u,v)`. If only the first coin had come up heads,
+she'd send :math:`((2,1),3)` for the same bit. Eve could enumerate all
+eight coin outcomes in this toy. Regev's construction uses enough rows
+and suitable LWE parameters for the randomness to hide the choice of bit.
+
+Bob can reconstruct the exact part of either sum because the dot product
+distributes over addition. In our first case, adding the exact answers
+:math:`a_1 \cdot s` and :math:`a_3 \cdot s` gives :math:`u \cdot s`.
+Bob already has :math:`u` in the ciphertext. Using his secret, he gets
+
+.. math::
+
+   \begin{aligned}
+   u \cdot s &= 3 \times 3 + 4 \times 5 = 29,\\
+   (v-u \cdot s) \bmod 17 &= (5-29) \bmod 17 = 10.
+   \end{aligned}
 
 Where did the 10 come from? Alice added 8 for the bit, and each of the
 two rows contributed an error of 1. On the clock, 10 is two steps from
@@ -111,4 +141,12 @@ a ciphertext she sends. Bob uses his private decapsulation key and that
 ciphertext to obtain the same secret when the exchange succeeds. The
 protocol can then derive keys for protecting messages. FIPS 203 specifies
 the encoding, ciphertext checks, and other steps that our one-bit example
-leaves out. Alice still needs to establish whose public key she's using.
+leaves out. Alice still needs an authentic copy of Bob's public key.
+
+What if Eve tells Bob she's Alice? Eve can perform encapsulation herself
+with Bob's public key. She gets a shared key she knows, and Bob gets the
+same key when he decapsulates her ciphertext. His private decapsulation
+key stays with him. But if he sends Alice's private records encrypted
+under that shared key, Eve can read them. Before releasing those records
+Bob needs a protocol that authenticates Alice, binds her identity to this
+exchange, and checks that she's allowed to see them.
