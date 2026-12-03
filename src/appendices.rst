@@ -746,15 +746,44 @@ shortest length” permits answers an exact solver would have to reject.
 What does that tell us about cryptography?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-In lattice-based cryptography, a public value can encode a lattice point
-displaced by a small secret error. Someone who knows the secret may be
-able to cancel most of the calculation and round what's left. An
-eavesdropper sees the displaced value. Whether recovering the hidden
-information is expensive depends on the particular problem, its
-dimension, its structure, and the size of the error. Drawing lots of
-dots is a poor substitute for choosing those parameters.
+In the drawing, moving the dot at :math:`(5,3)` one square to the right
+gave Bob :math:`(6,3)`. In *learning with errors*, Bob does something
+like that on purpose. He uses a secret number to compute a list of
+answers, adds a small random error to each, and publishes the results.
+Let's see what knowing his number buys him.
 
-Here's how that distinction comes up in practice. A November 2026 paper
+We'll do all our arithmetic modulo 17. Bob picks 4 as his secret
+number. His public multipliers are 2 and 5. The exact answers are
+:math:`2 \times 4 = 8` and :math:`5 \times 4 = 20`, which wraps to 3.
+Think of those answers as the coordinates of a point, :math:`(8,3)`.
+To see the lattice, let the secret range over all integers and plot the
+resulting points, including every copy obtained by moving a coordinate
+by a multiple of 17. Bob's secret picks out one point modulo 17. Suppose
+his two errors both happen to be +1. He publishes the pairs (2, 9) and
+(5, 4). Eve sees both multipliers and both noisy answers.
+
+Now Alice wants to send Bob a bit. She picks a random subset of the
+pairs. This time she picks both. She adds the multipliers to get 7 and
+the noisy answers to get 13. For a zero bit she leaves 13 alone. For a
+one bit she adds 8, about halfway around the clock. Suppose she sends a
+one. After wrapping, her ciphertext is :math:`(7,4)`.
+
+Bob knows that *every* exact answer was its multiplier times 4. So he
+can compute their exact sum from the 7 Alice sent him, even without
+knowing which pairs she picked. He gets :math:`7 \times 4 = 28`, or 11
+modulo 17. Subtracting 11 from the second number in the ciphertext
+leaves 10 modulo 17. That's Alice's 8 plus Bob's two errors. On the
+clock, 10 is two steps from 8 and seven steps from 0, so Bob reads a
+one. Had Alice sent a zero, he would have been left with 2 and read a
+zero. Eve sees the 7 as well. What she's missing is the 4 Bob used to
+turn it into 11.
+
+Our secret has only 17 possible values, so Eve could try them all.
+Real constructions use a vector of secret numbers. How hard it is to
+recover them depends on the dimension, the structure of the equations,
+and the size of the errors.
+
+A November 2026 paper
 gives quantum algorithms for several problems on structured lattices.
 Among them is an algorithm to find vectors within a factor of the
 shortest length on certain *module lattices*, where coordinates are
