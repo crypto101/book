@@ -676,6 +676,98 @@ gcd\ :math:`(a, b) = 1`, the *multiplicative order* of
 :math:`a \pmod{b}` is the smallest positive integer :math:`k` such that
 :math:`a^k = 1 \pmod{b}`.
 
+.. _lattices:
+
+Lattices
+--------
+
+Suppose Alice can take two kinds of step on a sheet of graph paper. One
+takes her four squares to the right. The other takes her one square to
+the right and three up. She can repeat either step, or take it backwards.
+Put a dot everywhere she can reach from the origin. Those dots form a
+*lattice*.
+
+The two arrows :math:`u=(4,0)` and :math:`v=(1,3)` are a *basis* for
+this lattice. They point in independent directions, and every dot has
+an address. If the address is :math:`(i,j)`, take :math:`i` copies of
+the first step and :math:`j` of the second. The coordinates on the paper
+are then :math:`(4i+j,3j)`. The step counts must be integers. Half a step
+to the right would land Alice at :math:`(2,0)`, which has no dot.
+
+.. figure:: ./Illustrations/Lattices/steps.svg
+   :align: center
+   :width: 85%
+   :alt: Two arrows lead from the origin to (4,0) and (1,3).
+         A cross at (6,3) sits one square to the right of the dot at (5,3).
+
+   A patch of Alice's lattice. The arrows show one choice of basis.
+   The cross marks a point Bob received with a small error.
+
+Notice that Alice could hand you a different pair of arrows and still
+describe exactly the same dots. Keep :math:`u` and replace :math:`v`
+with :math:`w=3u+v=(13,3)`. Every step along :math:`w` was already
+possible. And if you miss your old step :math:`v`, take one :math:`w`
+and walk back three :math:`u` steps. Changing the directions didn't
+change which points you can reach :cite:`regev-lattice-lecture`.
+
+Which dot did Bob receive?
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Alice starts at the origin and takes one step of each kind. That puts
+her at :math:`(5,3)`. She sends the coordinates to Bob, but the first
+coordinate is off by one when he gets it. Bob sees :math:`(6,3)`. Can
+he tell which dot she meant?
+
+On the row at height 3 the dots have horizontal coordinates
+:math:`\ldots,1,5,9,\ldots`. The closest is 5, one square away. The
+neighboring rows are three squares away vertically, so no dot on those
+rows can do better. Bob picks :math:`(5,3)`. If he'd received
+:math:`(7,3)`, the dots at 5 and 9 would tie. How much error we allow
+makes a difference.
+
+This gives us two questions we can ask about any lattice:
+
+* Given a target, which lattice point is closest to it? This is the
+  *closest vector problem*. Bob just solved one with a ruler.
+* Starting at the origin, how short a nonzero lattice vector can we
+  find? This is the *shortest vector problem*. In our example one
+  shortest step is :math:`(1,3)`. Its squared length is 10. Horizontal
+  steps have length at least 4 unless we stand still, and any point two
+  or more rows from the origin is at least 6 squares away.
+
+If Alice had handed us the basis :math:`u,w`, neither arrow would have
+been a shortest vector. That's one reason people study *basis reduction*:
+given a basis, find another for the same lattice whose vectors are
+shorter or easier to work with. In two dimensions we can draw the dots.
+In hundreds of dimensions we need an algorithm, and its cost depends on
+how short a vector we demand. A guarantee of “within ten times the
+shortest length” permits answers an exact solver would have to reject.
+
+What does that tell us about cryptography?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In lattice-based cryptography, a public value can encode a lattice point
+displaced by a small secret error. Someone who knows the secret may be
+able to cancel most of the calculation and round what's left. An
+eavesdropper sees the displaced value. Whether recovering the hidden
+information is expensive depends on the particular problem, its
+dimension, its structure, and the size of the error. Drawing lots of
+dots is a poor substitute for choosing those parameters.
+
+Here's how that distinction comes up in practice. A November 2026 paper
+gives quantum algorithms for several problems on structured lattices.
+Among them is an algorithm to find vectors within a factor of the
+shortest length on certain *module lattices*, where coordinates are
+grouped into blocks with polynomial arithmetic. The factor grows with
+the dimension. A second result recovers secrets for a family of noisy
+equations under specified conditions. The authors describe how the cost
+grows as the problems get larger and explicitly assess their algorithms
+as impractical at the parameter sets used by the ML-KEM key encapsulation mechanism
+and the ML-DSA signature scheme
+:cite:`anthropic-lattices`. To connect a result like this to a deployed
+key, ask which problem the algorithm solves, how good an answer it
+returns, and what it costs at the size of that key.
+
 .. _elliptic-curves:
 
 Elliptic curves
