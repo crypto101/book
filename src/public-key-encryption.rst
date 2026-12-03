@@ -294,7 +294,6 @@ Just like encryption, authentication comes in both private-key
 schemes are typically called :term:`message authentication code`\s, while the
 public-key equivalent is typically called a signature.
 
-First, we will introduce a new cryptographic primitive: hash functions.
-These can be used to produce both signature schemes as well as message
-authentication schemes. Unfortunately, they are also very often abused
-to produce entirely insecure systems.
+Before we turn to authentication, let's look at a different way for
+Alice and Bob to agree on a secret. In the next chapter, a small error
+in a public calculation is exactly what they need.
