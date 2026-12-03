@@ -191,55 +191,34 @@ smooth values to produce weak secrets?
 Diffie-Hellman with elliptic curves
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-This section describes a practical implementation of the Diffie-Hellman
-algorithm, based on the elliptic curve discrete logarithm problem. It is
-intended to provide some mathematical background, and requires a (very
-basic) understanding of the mathematics behind elliptic curve
-cryptography. If you are unfamiliar with elliptic curves, you can either
-skip this chapter, or first read the :ref:`mathematical background appendix
-<elliptic-curves>`.
+Alice and Bob can run the same exchange using points on a curve. They
+agree on a public starting point :math:`G`. Alice chooses a secret
+integer :math:`a` and sends Bob the point :math:`aG`, the sum of
+:math:`a` copies of :math:`G`. Bob chooses his own secret integer
+:math:`b` and sends Alice :math:`bG`. The
+:ref:`elliptic curve appendix <elliptic-curves>` works through one of
+these additions.
 
-One of the benefits of the elliptic curve Diffie-Hellman variant is that
-the required key size is much, much smaller than the variant based on
-the discrete log problem. This is because the fastest algorithms for
-breaking the elliptic curve discrete log problem have a larger asymptotic
-complexity than the non-elliptic variants. For example, the number field sieve
-for discrete logarithms, a state of the art algorithm for attacking
-discrete logarithm-based Diffie-Hellman, has time complexity:
+Let's borrow the tiny curve from the appendix. Alice chooses 2 and sends
+:math:`2G=(6,3)`. Bob chooses 3 and sends :math:`3G=(10,6)`. Alice
+doubles the point she received. Bob adds up three copies of the point
+he received. Both arrive at :math:`6G=(16,13)`. Alice got there by
+taking two groups of three steps. Bob took three groups of two.
 
-.. math::
+Eve has the starting point and both public points. She can add the public
+points herself, but that gets her :math:`(a+b)G`. The point she wants is
+:math:`(ab)G`. We rely on computing that point from the public values
+being hard for the group and key sizes in use. Recovering either secret
+integer would suffice. On our tiny curve Eve can count the steps. In a
+protocol using a cryptographic curve, Alice and Bob feed the result of
+the exchange to a key derivation function to obtain key material.
 
-   L\left[1/3,\sqrt[3]{64/9}\right]
-
-Which is more than polynomial (but less than exponential) in the number
-of digits. On the other hand, the fastest algorithms that could be used
-to break the elliptic curve discrete log problem all have complexity:
-
-.. math::
-
-   L\left[1, 1/2\right] = O(\sqrt{n})
-
-Relatively speaking, that means that it's much harder to solve the
-elliptic curve problem than it is to solve the regular discrete log
-problem, using state of the art algorithms for both. The flip side of
-that is that for equivalent security levels, the elliptic curve
-algorithm needs much smaller key
-sizes :cite:`rsa:keysizes` :cite:`nist:keymanagement` [#]_:
-
-.. [#]
-   These figures are actually for the RSA problem versus the equivalent
-   elliptic curve problem, but their security levels are sufficiently
-   close to give you an idea.
-
-====================== ===================== =======================
-Security level in bits Discrete log key bits Elliptic curve key bits
-====================== ===================== =======================
-56                     512                   112
-80                     1024                  160
-112                    2048                  224
-128                    3072                  256
-256                    15360                 512
-====================== ===================== =======================
+Suppose Eve records the public exchange and the encrypted conversation.
+Even if both participants later erase their secret integers, Eve still
+has the public points. If she ever gains the ability to compute those
+discrete logarithms, she can reconstruct the shared secret from her
+recording. That's why the lifetime of a message matters when choosing
+how to exchange its key.
 
 .. _remaining-problems-3:
 

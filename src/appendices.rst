@@ -681,92 +681,82 @@ gcd\ :math:`(a, b) = 1`, the *multiplicative order* of
 Elliptic curves
 ---------------
 
-Like modular arithmetic, elliptic curve arithmetic is used for many
-public key cryptosystems. Many cryptosystems that traditionally work
-with modular arithmetic, such as Diffie-Hellman and DSA, have an
-elliptic curve counterpart.
+Alice needs a calculation she can repeat a secret number of times. She
+wants to tell Bob where she ended up without giving away how many steps
+she took. An elliptic curve gives her a set of points and a rule for
+taking those steps.
 
-Elliptic curves are curves with the following form:
-
-.. math::
-
-   y^2 = x^3 + ax + b
-
-This is called the “short Weierstrass form”, and is the most common form
-when talking about elliptic curves in general. There are several other
-forms which mostly have applications in cryptography, notably the
-Edwards form:
+Let's use a small curve where we can check the arithmetic by hand. The
+coordinates are integers from 0 through 16. A pair is on our curve if it
+satisfies this equation, with all arithmetic done modulo 17:
 
 .. math::
 
-   x^2 + y^2 = 1 + dx^2y^2
+   y^2 \equiv x^3 + 2x + 2 \pmod{17}.
 
-We can define addition of points on the curve.
+Try the point :math:`G=(5,1)`. On the left we get 1. On the right we
+get 137, which leaves a remainder of 1 when we divide by 17. Both sides
+agree, so we can start there. We also include a special point called
+the *point at infinity*, written :math:`O`. It plays the part that zero
+plays in ordinary addition.
 
-TODO: Move the Abelian group thing somewhere else, since it applies to
-our fields thing as well
+What does it mean to add two points? Over the real numbers there's a
+picture for this form of curve. Draw a line through the two points,
+find its third intersection with the curve, then reflect that
+intersection across the horizontal axis. To add a point to itself, use
+the tangent line there. The same rule works with modular arithmetic
+once we write it as equations :cite:`rfc6090`. Adding the coordinates
+one by one would usually take us off the curve altogether.
 
-All of this put together form something called an Abelian group. That's
-a scary-sounding mathematical term that almost everyone already
-understands the basics of. Specifically, if you know how to add integers
-(:math:`\ldots -2, -1, 0, 1, 2, \ldots`) together, you already know an
-Abelian group. An Abelian group satisfies five properties:
+Let's double :math:`G`. For a point :math:`(x,y)` on our curve, the
+tangent slope is :math:`(3x^2+2)/(2y)` when the denominator is nonzero.
+Here that's 77 divided by 2. Division modulo 17 means finding the number
+that gives us 77 modulo 17 when we double it. The slope is 13, since
+both 26 and 77 leave remainder 9. Calling that slope :math:`m`, the
+coordinates of the sum are
 
-#. If :math:`a` and :math:`b` are members of the Abelian group and
-   :math:`\star` is the operator, then :math:`a \star b` is also a
-   member of that Abelian group. Indeed, any two integers added together
-   always get you another integer. This property is called *closure*,
-   or, we say that the group is *closed under addition* (or whatever the
-   name is of the operation we've defined).
-#. If :math:`a`, :math:`b` and :math:`c` are members of the Abelian
-   group, the order of operations doesn't matter; to put it differently:
-   we can move the brackets around. In equation form:
-   :math:`(a \star b) \star c = a \star (b \star c)`. Indeed, the order in which
-   you add integers together doesn't matter; they will always sum up to the same
-   value. This property is called *associativity*, and the group is said to be
-   *associative*.
-#. There's exactly one identity element :math:`i`, for which
-   :math:`a \star i = i \star a = a`. For integer addition, that's zero:
-   :math:`a + 0 = 0 + a = a` for all a.
-#. For each element :math:`a`, there's exactly one inverse element
-   :math:`b`, for which :math:`a \star b = b \star a = i`, where
-   :math:`i` is the identity element. Indeed, for integer addition,
-   :math:`a + (-a) = (-a) + a = 0` for all a.
-#. The order of elements doesn't matter for the result of the operation.
-   For all elements :math:`a, b`, :math:`a \star b = b \star a`. This is
-   known as *commutativity*, and the group is said to be *commutative*.
+.. math::
 
-The first four properties are called group properties and make something
-a group; the last property is what makes a group Abelian.
+   x' = m^2 - 2x \equiv 13^2 - 10 \equiv 6 \pmod{17},
 
-We can see that our elliptic curve, with the point at infinity and the
-addition operator, forms an Abelian group:
+.. math::
 
-#. If :math:`P` and :math:`Q` are two points on the elliptic curve, then
-   :math:`P + Q` is also always a point on the curve.
-#. If :math:`P`, :math:`Q`, and :math:`R` are all points on the curve,
-   then :math:`P + (Q + R) = (P + Q) + R`, so the elliptic curve is associative.
-#. There's an identity element, our point at infinity :math:`O`. For all
-   points on the curve :math:`P`, :math:`P + O = O + P = P`.
-#. Each element has an inverse element. This is easiest explained
-   visually TODO: Explain visually
-#. The order of operands doesn't matter, :math:`P + Q = Q + P` for all
-   :math:`P, Q` on the curve.
+   y' = m(x-x')-y \equiv 13(5-6)-1 \equiv 3 \pmod{17}.
+
+So :math:`2G=(6,3)`. You can check the result the same way we checked
+the starting point. Both sides of the curve equation leave remainder 9.
+
+What about a vertical line? The point opposite :math:`(5,1)` is
+:math:`(5,16)`, since 16 is another name for :math:`-1` modulo 17.
+Their sum is :math:`O`. In general, adding a point to its opposite
+gives :math:`O`, and adding :math:`O` to any point gives the point
+back. If a tangent is vertical, doubling gives :math:`O` too.
 
 The elliptic curve discrete log problem
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-TODO: explain fully
+Write :math:`kG` for the result of adding up :math:`k` copies of
+:math:`G`. This is called *scalar multiplication*. Alice can take a
+shortcut when :math:`k` is large. For example, to get :math:`9G` she
+can double three times to get :math:`2G`, :math:`4G`, and :math:`8G`,
+then add :math:`G` once more. Each extra binary digit in her number
+costs at most one more doubling and one more addition.
 
-As with the regular discrete log problem, the elliptic curve discrete
-log problem doesn't actually have a formal proof that the operation is
-“hard” to perform: we just know that there is no publicly available
-algorithm to do it efficiently. It's possible, however unlikely, that
-someone has a magical algorithm that makes the problem easy, and that
-would break elliptic curve cryptography completely. It's far more likely
-that we will see a stream of continuous improvements, which coupled with
-increased computing power eventually eat away at the security of the
-algorithm.
+Eve sees the starting point and the result. How many steps apart are
+they? In our example, counting works fine. Starting at :math:`O` and
+adding :math:`G` repeatedly visits 19 distinct points before returning
+to :math:`O`. The number 19 is the *order* of :math:`G`. Counts that
+differ by 19 land on the same point, so the most Eve can determine is
+the count modulo 19. Finding that count is the elliptic curve discrete
+logarithm problem.
+
+Cryptographic curves use base points of much larger order. We rely on
+finding the count being expensive for the chosen curve, even though
+computing the endpoint is cheap. Shor's algorithm changes that
+calculation on a sufficiently capable quantum computer
+:cite:`proos-zalka`. The algorithm describes what such a machine could
+compute. Estimating whether it can finish a particular calculation also
+requires a budget for reliable operations.
 
 Side-channel attacks
 --------------------
