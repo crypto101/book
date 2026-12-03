@@ -66,6 +66,39 @@ For example, prefer this explanation to "a 4-bit cipher has 16 blocks":
    For a fixed key, encryption maps each value to exactly one output
    value, and no two input values have the same output.
 
+Making the mechanism visible
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When a draft says that a value "can encode" something, name one
+construction and follow one value through it. Who computes it? What
+goes into it? What does the other party actually receive? If a pair of
+numbers is also a point in a diagram, tell the reader which number is
+each coordinate and what moved the point. Use "encode" when you can say
+what representation the sender chose and how to read it.
+
+Make the secret earn its place in the explanation. Give the reader the
+public inputs first. Then put the secret into the exact step where its
+holder needs it. For example, "Bob cancels most of the calculation" leaves
+the reader guessing. In the lattice example, every exact answer was a
+public multiplier times Bob's secret, 4. If Alice's multipliers add to
+7, their exact answers must add to 7 times 4. That's 11 modulo 17.
+Subtracting 11 from Alice's noisy answer of 4 leaves 10 on the clock.
+It's closer to the mark for one (8) than the mark for zero (0). A reader
+can now point to the operation that required Bob's secret.
+
+When a claim ends with "it depends on the parameters", pick a parameter
+that matters to this example. Keep the other inputs fixed and show a
+different outcome. If increasing the error makes Bob read a one where
+Alice sent a zero, work out that bit. Then connect the result to a
+decision the reader might face. An engineer implementing a protocol
+can budget for the ciphertext length of its named parameter set.
+Knowing that a wire format rounds values to a fixed precision explains
+why shortening that ciphertext would require changing the scheme.
+
+A useful review question is "What can the reader now predict, check, or
+decide?" If the answer is just the name of the concept, look for the
+missing calculation or consequence before adding another analogy.
+
 Security claims and attacks
 ===========================
 
