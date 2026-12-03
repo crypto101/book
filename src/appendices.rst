@@ -676,6 +676,195 @@ gcd\ :math:`(a, b) = 1`, the *multiplicative order* of
 :math:`a \pmod{b}` is the smallest positive integer :math:`k` such that
 :math:`a^k = 1 \pmod{b}`.
 
+.. _lattices:
+
+Lattices
+--------
+
+Suppose Alice can take two kinds of step on a sheet of graph paper. One
+takes her four squares to the right. The other takes her one square to
+the right and three up. She can repeat either step, or take it backwards.
+Put a dot everywhere she can reach from the origin. Those dots form a
+*lattice*.
+
+The two arrows :math:`u=(4,0)` and :math:`v=(1,3)` are a *basis* for
+this lattice. They point in independent directions, and every dot has
+an address. If the address is :math:`(i,j)`, take :math:`i` copies of
+the first step and :math:`j` of the second. The coordinates on the paper
+are then :math:`(4i+j,3j)`. The step counts must be integers. Half a step
+to the right would land Alice at :math:`(2,0)`, which has no dot.
+
+.. figure:: ./Illustrations/Lattices/steps.svg
+   :align: center
+   :width: 85%
+   :alt: Two arrows lead from the origin to (4,0) and (1,3).
+         A cross at (6,3) sits one square to the right of the dot at (5,3).
+
+   A patch of Alice's lattice. The arrows show one choice of basis.
+   The cross marks a point Bob received with a small error.
+
+Notice that Alice could hand you a different pair of arrows and still
+describe exactly the same dots. Keep :math:`u` and replace :math:`v`
+with :math:`w=3u+v=(13,3)`. Every step along :math:`w` was already
+possible. And if you miss your old step :math:`v`, take one :math:`w`
+and walk back three :math:`u` steps. Changing the directions didn't
+change which points you can reach :cite:`regev-lattice-lecture`.
+
+Which dot did Bob receive?
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Alice starts at the origin and takes one step of each kind. That puts
+her at :math:`(5,3)`. She sends the coordinates to Bob, but the first
+coordinate is off by one when he gets it. Bob sees :math:`(6,3)`. Can
+he tell which dot she meant?
+
+On the row at height 3 the dots have horizontal coordinates
+:math:`\ldots,1,5,9,\ldots`. The closest is 5, one square away. The
+neighboring rows are three squares away vertically, so no dot on those
+rows can do better. Bob picks :math:`(5,3)`. If he'd received
+:math:`(7,3)`, the dots at 5 and 9 would tie. How much error we allow
+makes a difference.
+
+This gives us two questions we can ask about any lattice:
+
+* Given a target, which lattice point is closest to it? This is the
+  *closest vector problem*. Bob just solved one with a ruler.
+* Starting at the origin, how short a nonzero lattice vector can we
+  find? This is the *shortest vector problem*. In our example one
+  shortest step is :math:`(1,3)`. Its squared length is 10. Horizontal
+  steps have length at least 4 unless we stand still, and any point two
+  or more rows from the origin is at least 6 squares away.
+
+If Alice had handed us the basis :math:`u,w`, neither arrow would have
+been a shortest vector. That's one reason people study *basis reduction*:
+given a basis, find another for the same lattice whose vectors are
+shorter or easier to work with. In two dimensions we can draw the dots.
+In hundreds of dimensions we need an algorithm, and its cost depends on
+how short a vector we demand. A guarantee of “within ten times the
+shortest length” permits answers an exact solver would have to reject.
+
+What does that tell us about cryptography?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Alice wants to send Bob a bit without Eve learning which bit she sent.
+Assume Alice has the right public key for Bob. Eve has a copy too, sees
+Alice's ciphertext, and can encrypt any bit she likes. She doesn't get
+to ask Bob to decrypt a ciphertext or see how he reacts to the result.
+If encryption always gave the same ciphertext for zero, Eve could
+encrypt zero herself and compare it with Alice's message. Alice needs
+several ways to send the same bit, all of which Bob can recognize.
+
+Here's how Bob gives her those choices in a toy version of
+`Regev's encryption scheme <https://cims.nyu.edu/~regev/papers/qcrypto.pdf>`_.
+He makes a public key with two rows. Both use the same secret number,
+:math:`s`, which Bob chooses uniformly from 0 through 16. Suppose he
+draws :math:`s=4`. For each row :math:`i`, he independently draws a
+number :math:`a_i` uniformly from that same range. This is the number
+he'll multiply by :math:`s`. He also draws a small private error
+:math:`e_i` for that row. He publishes :math:`a_i` alongside the result
+:math:`b_i` of this calculation:
+
+.. math::
+
+   b_i = (a_i s + e_i) \bmod 17.
+
+Suppose Bob draws :math:`a_1=2` and :math:`a_2=5`, and both errors
+happen to be +1. Let's fill in the two rows:
+
+.. math::
+
+   \begin{aligned}
+   b_1 &= (2 \times 4 + 1) \bmod 17 = 9,\\
+   b_2 &= (5 \times 4 + 1) \bmod 17 = 4.
+   \end{aligned}
+
+Alice and Eve both get the public key, the two pairs :math:`(2,9)`
+and :math:`(5,4)`. Where are the dots from the drawing? Before adding
+errors, Bob had the coordinates :math:`(8,3)`, since 20 wraps to 3.
+Let the secret range over all integers and include every copy obtained
+by moving either coordinate by a multiple of 17. Those exact points
+form a lattice. The two published answers give Eve the displaced point
+:math:`(9,4)`.
+
+To get a fresh starting value each time she encrypts, Alice privately
+flips an independent fair coin for each public row. Heads includes the
+row, tails skips it. She uses fresh flips even when she sends the same
+bit again. She adds the selected rows column by column. Call the sum
+of the first column :math:`u`. To send her bit :math:`m` she adds
+:math:`8m` to the second column's sum, giving :math:`v`. Adding 8
+puts a one about halfway around the clock from a zero, leaving Bob
+room to distinguish them even after the errors add up.
+
+Say Alice wants to send a one and flips two heads. She sends only
+:math:`(u,v)`:
+
+.. math::
+
+   \begin{aligned}
+   u &= (a_1+a_2) \bmod 17 = 7,\\
+   v &= (b_1+b_2+8m) \bmod 17 = (9+4+8) \bmod 17 = 4.
+   \end{aligned}
+
+Heads then tails would send the very same bit as :math:`(2,0)`,
+since :math:`9+8` wraps to zero. With only two coins, Eve can work
+out all four choices herself. The toy lets us see what the randomness
+does. Hiding the bit also requires enough rows and parameters for which
+the underlying *learning with errors* problem is hard.
+
+How does Bob read either ciphertext without knowing the coin flips?
+In the two-heads case, the exact part of Alice's sum is
+:math:`a_1s+a_2s=(a_1+a_2)s=us`. Whatever rows she picked, multiplying
+their first-column sum by his secret gives Bob their exact second-column
+sum before the errors. Subtracting it leaves the bit's offset and the
+selected errors. For the ciphertext :math:`(7,4)` he gets
+
+.. math::
+
+   (v-us) \bmod 17 = (4-7 \times 4) \bmod 17 = 10.
+
+That's Alice's 8 plus the two errors of 1. On the clock, 10 is two
+steps from 8 and seven steps from 0, so Bob reads a one. For the other
+ciphertext, :math:`(2,0)`, he'd get 9 and still read a one.
+
+Who sent the bit? We met this question in the :ref:`Diffie-Hellman
+exchange <remaining-problems-3>`. Anyone with Bob's public rows can
+encrypt a one. If the bit means “approve this payment”, Bob needs
+separate evidence that Alice authorized that payment.
+
+What happens if we turn up the noise? Keep Bob's secret and Alice's
+choice of pairs, but give both rows an error of +3. Alice sends a zero.
+Bob subtracts the exact sum just as before. This time he's left with 6,
+which is two steps from 8 and six from 0. He reads a one. Both programs
+followed the instructions and still disagreed on the bit.
+
+Going the other way has a cost too. With zero error, Bob's first public
+pair would be (2, 8). Eve could divide 8 by 2 modulo 17 to recover his
+secret. Even with noise, our toy has only 17 candidate secrets to try.
+Real schemes use many secret coefficients and choose the error
+distribution together with the modulus and the ciphertext precision.
+Rounding a value to fit it into fewer bits introduces another error Bob
+has to absorb when he decodes.
+
+You'll meet these choices as a single name in a library API. For
+example, if a protocol specifies ML-KEM-768 for establishing a shared
+key, `FIPS 203, section 8 <https://doi.org/10.6028/NIST.FIPS.203>`_
+fixes how to sample the errors and how many bits to send per ciphertext
+coefficient. Its ciphertext takes 1,088 bytes. If you're sizing a
+handshake buffer, that's the number to budget for the ML-KEM ciphertext.
+Trimming a few more bits to fit a smaller buffer would change the wire
+format and the rounding error the receiver has to tolerate.
+
+The name also gives you a way to read a claim about an attack.
+A November 2026 paper gives quantum algorithms for certain *module
+lattices*, where coordinates are grouped into blocks with polynomial
+arithmetic. One result finds a vector within a factor of the shortest
+length. Another recovers secrets for certain families of noisy
+equations. If your protocol uses ML-KEM-768, the question is how much
+work it takes to recover a key at those particular parameters. The
+authors explicitly assess their algorithms as impractical at the
+parameter sets used by ML-KEM and the ML-DSA signature scheme
+:cite:`anthropic-lattices`.
+
 .. _elliptic-curves:
 
 Elliptic curves
