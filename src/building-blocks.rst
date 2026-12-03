@@ -8,6 +8,7 @@ Building blocks
    stream-ciphers
    key-exchange
    public-key-encryption
+   learning-with-errors
    hash-functions
    message-authentication-codes
    signature-algorithms
