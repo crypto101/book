@@ -826,13 +826,10 @@ That's Alice's 8 plus the two errors of 1. On the clock, 10 is two
 steps from 8 and seven steps from 0, so Bob reads a one. For the other
 ciphertext, :math:`(2,0)`, he'd get 9 and still read a one.
 
-What if Eve sends Bob an encrypted one and signs her message “Alice”
-just by typing the name? Eve can run Alice's entire calculation with
-the public rows and her own coins. Bob will read the one. Decrypting
-locally doesn't send his secret number to Eve, but it doesn't tell him
-who sent the bit, either. If that bit means “approve this payment”, he
-needs to authenticate the sender and verify that they authorized this
-particular payment. Our calculation answers neither question.
+Who sent the bit? We met this question in the :ref:`Diffie-Hellman
+exchange <remaining-problems-3>`. Anyone with Bob's public rows can
+encrypt a one. If the bit means “approve this payment”, Bob needs
+separate evidence that Alice authorized that payment.
 
 What happens if we turn up the noise? Keep Bob's secret and Alice's
 choice of pairs, but give both rows an error of +3. Alice sends a zero.
