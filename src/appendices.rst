@@ -746,11 +746,13 @@ shortest length” permits answers an exact solver would have to reject.
 What does that tell us about cryptography?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Alice wants to send Bob a bit. Eve knows Bob's public key and can run
-the same encryption procedure Alice uses. If that procedure always gave
-the same ciphertext for zero, Eve could encrypt zero herself and compare
-it with Alice's message. Alice needs several ways to send the same bit,
-all of which Bob can recognize.
+Alice wants to send Bob a bit without Eve learning which bit she sent.
+Assume Alice has the right public key for Bob. Eve has a copy too, sees
+Alice's ciphertext, and can encrypt any bit she likes. She doesn't get
+to ask Bob to decrypt a ciphertext or see how he reacts to the result.
+If encryption always gave the same ciphertext for zero, Eve could
+encrypt zero herself and compare it with Alice's message. Alice needs
+several ways to send the same bit, all of which Bob can recognize.
 
 Here's how Bob gives her those choices in a toy version of
 `Regev's encryption scheme <https://cims.nyu.edu/~regev/papers/qcrypto.pdf>`_.
@@ -806,8 +808,8 @@ Say Alice wants to send a one and flips two heads. She sends only
 Heads then tails would send the very same bit as :math:`(2,0)`,
 since :math:`9+8` wraps to zero. With only two coins, Eve can work
 out all four choices herself. The toy lets us see what the randomness
-does. Hiding the bit also requires enough rows and parameters for which the underlying *learning with errors* problem
-is hard.
+does. Hiding the bit also requires enough rows and parameters for which
+the underlying *learning with errors* problem is hard.
 
 How does Bob read either ciphertext without knowing the coin flips?
 In the two-heads case, the exact part of Alice's sum is
@@ -823,6 +825,14 @@ selected errors. For the ciphertext :math:`(7,4)` he gets
 That's Alice's 8 plus the two errors of 1. On the clock, 10 is two
 steps from 8 and seven steps from 0, so Bob reads a one. For the other
 ciphertext, :math:`(2,0)`, he'd get 9 and still read a one.
+
+What if Eve sends Bob an encrypted one and signs her message “Alice”
+just by typing the name? Eve can run Alice's entire calculation with
+the public rows and her own coins. Bob will read the one. Decrypting
+locally doesn't send his secret number to Eve, but it doesn't tell him
+who sent the bit, either. If that bit means “approve this payment”, he
+needs to authenticate the sender and verify that they authorized this
+particular payment. Our calculation answers neither question.
 
 What happens if we turn up the noise? Keep Bob's secret and Alice's
 choice of pairs, but give both rows an error of +3. Alice sends a zero.
