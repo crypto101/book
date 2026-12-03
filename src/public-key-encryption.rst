@@ -254,7 +254,17 @@ we'll discuss in more detail later in the book.
 Elliptic curve cryptography
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-TODO: This
+How can Alice send Bob an encrypted file while he's offline? Bob can
+publish an elliptic curve public key ahead of time. Alice makes a fresh
+key pair, uses her private key and Bob's public key for Diffie-Hellman,
+and sends her public key along with the encrypted file. Bob can repeat
+the exchange using his private key and the public key in the message.
+
+Hybrid Public Key Encryption (HPKE) spells out the missing steps,
+including how to derive a symmetric key and use authenticated encryption
+on the file :cite:`rfc9180`. In its base mode, anyone who has Bob's
+public key can prepare such a message for him. Successful decryption
+alone gives Bob no reason to attribute the file to Alice.
 
 Remaining problem: unauthenticated encryption
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

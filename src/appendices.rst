@@ -616,55 +616,20 @@ y`. This is pronounced “:math:`b` raised to the power :math:`x` is
 :math:`x`”. The equivalent of this in modular arithmetic is called a
 “discrete logarithm”.
 
-As with division, if you start from the definition as the inverse of a
-different operator, it's easy to come up with examples. For example,
-since :math:`3^6 \equiv 9 \pmod {15}`, we can define
-:math:`6 \equiv \log_3 9 \pmod {15}`. Unlike modular inverses, computing
-discrete logarithms is generally hard. There is no formal proof that computing
-discrete logarithms is *intrinsically* complex; we just haven't found any
-efficient algorithms to do it. Because this field has gotten extensive
-research and we still don't have very fast general algorithms, we
-consider it safe to base the security of protocols on the assumption
-that computing discrete logs is hard.
+For example, multiply by 3 repeatedly modulo 7. Starting at 1, we
+visit 3, 2, 6, 4, 5, and then 1 again. If someone hands us 4 and asks
+how many multiplications it took, we can count four. Ten would also
+work, since every six steps bring us back to the same place. The answer
+is determined modulo 6, the *order* of 3 in this group.
 
-There is one theoretical algorithm for computing discrete logarithms
-efficiently. However, it requires a quantum computer, which is a
-fundamentally different kind of computer from the classical computers we
-use today. While we can build such computers, we can only build very
-small ones. The limited size of our quantum computers strongly limits
-which problems we can solve. So far, they're much more in the realm of
-the kind of arithmetic a child can do in their head, than ousting the
-top of the line classical computers from the performance throne.
-
-The complexity of computing discrete logarithms, together with the
-relative simplicity of computing its inverse, modular exponentiation, is
-the basis for many public key cryptosystems. Common examples include the
-RSA encryption primitive, and the Diffie-Hellman key exchange protocol.
-
-While cryptosystems based on the discrete logarithm problem are
-currently considered secure with appropriate parameter choices, there
-are certainly ways that could change in the future. For example:
-
--  Theoretical breakthroughs in number theory could make discrete
-   logarithms significantly easier to compute than we currently think.
--  Technological breakthroughs in quantum computing could lead to large
-   enough quantum computers.
--  Technological breakthroughs in classical computing as well as the
-   continuous gradual increases in performance and decreases in cost
-   could increase the size of some problems that can be tackled using
-   classical computers.
-
-Discrete logarithm computation is tightly linked to the problem of
-number factorization. They are still areas of active mathematical
-research; the links between the two problems are still not thoroughly
-understood. That said, there are many similarities between the two:
-
--  Both are believed to be hard to compute on classical computers, but
-   neither has a proof of that fact.
--  They can both be efficiently computed on quantum computers using
-   Shor's algorithm.
--  Mathematical advances in one are typically quickly turned into
-   mathematical advances in the other.
+Diffie-Hellman uses groups where going forward is cheap and recovering
+the exponent is believed to be expensive on a classical computer.
+RSA also uses modular exponentiation, but it relies on a different
+problem. For RSA the exponent is public, and factoring the modulus
+would let someone compute the private key. Shor gave efficient quantum
+algorithms for both discrete logarithms and factoring :cite:`shor1997`.
+Putting either algorithm to work at a given key size requires a machine
+capable of carrying out the corresponding quantum computation.
 
 .. _multiplicative-order:
 
@@ -681,92 +646,91 @@ gcd\ :math:`(a, b) = 1`, the *multiplicative order* of
 Elliptic curves
 ---------------
 
-Like modular arithmetic, elliptic curve arithmetic is used for many
-public key cryptosystems. Many cryptosystems that traditionally work
-with modular arithmetic, such as Diffie-Hellman and DSA, have an
-elliptic curve counterpart.
+Alice needs a calculation she can repeat a secret number of times. She
+wants to tell Bob where she ended up without giving away how many steps
+she took. An elliptic curve gives her a set of points and a rule for
+taking those steps.
 
-Elliptic curves are curves with the following form:
-
-.. math::
-
-   y^2 = x^3 + ax + b
-
-This is called the “short Weierstrass form”, and is the most common form
-when talking about elliptic curves in general. There are several other
-forms which mostly have applications in cryptography, notably the
-Edwards form:
+Let's use a small curve where we can check the arithmetic by hand. The
+coordinates are integers from 0 through 16. A pair is on our curve if it
+satisfies this equation, with all arithmetic done modulo 17:
 
 .. math::
 
-   x^2 + y^2 = 1 + dx^2y^2
+   y^2 \equiv x^3 + 2x + 2 \pmod{17}.
 
-We can define addition of points on the curve.
+Try the point :math:`G=(5,1)`. On the left we get 1. On the right we
+get 137, which leaves a remainder of 1 when we divide by 17. Both sides
+agree, so we can start there. We also include a special point called
+the *point at infinity*, written :math:`O`. It plays the part that zero
+plays in ordinary addition.
 
-TODO: Move the Abelian group thing somewhere else, since it applies to
-our fields thing as well
+Our equation is an example of the *short Weierstrass form*. You'll also
+encounter other ways to write a curve, including Montgomery and Edwards
+forms. The arithmetic formulas depend on the form you choose.
 
-All of this put together form something called an Abelian group. That's
-a scary-sounding mathematical term that almost everyone already
-understands the basics of. Specifically, if you know how to add integers
-(:math:`\ldots -2, -1, 0, 1, 2, \ldots`) together, you already know an
-Abelian group. An Abelian group satisfies five properties:
+What does it mean to add two points? Over the real numbers there's a
+picture for this form of curve. Draw a line through the two points,
+find its third intersection with the curve, then reflect that
+intersection across the horizontal axis. To add a point to itself, use
+the tangent line there. The same rule works with modular arithmetic
+once we write it as equations :cite:`rfc6090`. Adding the coordinates
+one by one would usually take us off the curve altogether.
 
-#. If :math:`a` and :math:`b` are members of the Abelian group and
-   :math:`\star` is the operator, then :math:`a \star b` is also a
-   member of that Abelian group. Indeed, any two integers added together
-   always get you another integer. This property is called *closure*,
-   or, we say that the group is *closed under addition* (or whatever the
-   name is of the operation we've defined).
-#. If :math:`a`, :math:`b` and :math:`c` are members of the Abelian
-   group, the order of operations doesn't matter; to put it differently:
-   we can move the brackets around. In equation form:
-   :math:`(a \star b) \star c = a \star (b \star c)`. Indeed, the order in which
-   you add integers together doesn't matter; they will always sum up to the same
-   value. This property is called *associativity*, and the group is said to be
-   *associative*.
-#. There's exactly one identity element :math:`i`, for which
-   :math:`a \star i = i \star a = a`. For integer addition, that's zero:
-   :math:`a + 0 = 0 + a = a` for all a.
-#. For each element :math:`a`, there's exactly one inverse element
-   :math:`b`, for which :math:`a \star b = b \star a = i`, where
-   :math:`i` is the identity element. Indeed, for integer addition,
-   :math:`a + (-a) = (-a) + a = 0` for all a.
-#. The order of elements doesn't matter for the result of the operation.
-   For all elements :math:`a, b`, :math:`a \star b = b \star a`. This is
-   known as *commutativity*, and the group is said to be *commutative*.
+Let's double :math:`G`. For a point :math:`(x,y)` on our curve, the
+tangent slope is :math:`(3x^2+2)/(2y)` when the denominator is nonzero.
+Here that's 77 divided by 2. Division modulo 17 means finding the number
+that gives us 77 modulo 17 when we double it. The slope is 13, since
+both 26 and 77 leave remainder 9. Calling that slope :math:`m`, the
+coordinates of the sum are
 
-The first four properties are called group properties and make something
-a group; the last property is what makes a group Abelian.
+.. math::
 
-We can see that our elliptic curve, with the point at infinity and the
-addition operator, forms an Abelian group:
+   x' = m^2 - 2x \equiv 13^2 - 10 \equiv 6 \pmod{17},
 
-#. If :math:`P` and :math:`Q` are two points on the elliptic curve, then
-   :math:`P + Q` is also always a point on the curve.
-#. If :math:`P`, :math:`Q`, and :math:`R` are all points on the curve,
-   then :math:`P + (Q + R) = (P + Q) + R`, so the elliptic curve is associative.
-#. There's an identity element, our point at infinity :math:`O`. For all
-   points on the curve :math:`P`, :math:`P + O = O + P = P`.
-#. Each element has an inverse element. This is easiest explained
-   visually TODO: Explain visually
-#. The order of operands doesn't matter, :math:`P + Q = Q + P` for all
-   :math:`P, Q` on the curve.
+.. math::
+
+   y' = m(x-x')-y \equiv 13(5-6)-1 \equiv 3 \pmod{17}.
+
+So :math:`2G=(6,3)`. You can check the result the same way we checked
+the starting point. Both sides of the curve equation leave remainder 9.
+
+What about a vertical line? The point opposite :math:`(5,1)` is
+:math:`(5,16)`, since 16 is another name for :math:`-1` modulo 17.
+Their sum is :math:`O`. In general, adding a point to its opposite
+gives :math:`O`, and adding :math:`O` to any point gives the point
+back. If a tangent is vertical, doubling gives :math:`O` too.
+
+We can swap the order of two points in a sum or change how we group
+several additions, and we'll still reach the same point. Together with
+the identity and inverses above, these rules make the points an
+*Abelian group*. They're why it's safe for Alice to regroup her steps.
 
 The elliptic curve discrete log problem
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-TODO: explain fully
+Write :math:`kG` for the result of adding up :math:`k` copies of
+:math:`G`. This is called *scalar multiplication*. Alice can take a
+shortcut when :math:`k` is large. For example, to get :math:`9G` she
+can double three times to get :math:`2G`, :math:`4G`, and :math:`8G`,
+then add :math:`G` once more. Each extra binary digit in her number
+costs at most one more doubling and one more addition.
 
-As with the regular discrete log problem, the elliptic curve discrete
-log problem doesn't actually have a formal proof that the operation is
-“hard” to perform: we just know that there is no publicly available
-algorithm to do it efficiently. It's possible, however unlikely, that
-someone has a magical algorithm that makes the problem easy, and that
-would break elliptic curve cryptography completely. It's far more likely
-that we will see a stream of continuous improvements, which coupled with
-increased computing power eventually eat away at the security of the
-algorithm.
+Eve sees the starting point and the result. How many steps apart are
+they? In our example, counting works fine. Starting at :math:`O` and
+adding :math:`G` repeatedly visits 19 distinct points before returning
+to :math:`O`. The number 19 is the *order* of :math:`G`. Counts that
+differ by 19 land on the same point, so the most Eve can determine is
+the count modulo 19. Finding that count is the elliptic curve discrete
+logarithm problem.
+
+Cryptographic curves use base points of much larger order. We rely on
+finding the count being expensive for the chosen curve, even though
+computing the endpoint is cheap. Shor's algorithm changes that
+calculation on a sufficiently capable quantum computer
+:cite:`proos-zalka`. The algorithm describes what such a machine could
+compute. Estimating whether it can finish a particular calculation also
+requires a budget for reliable operations.
 
 Side-channel attacks
 --------------------
