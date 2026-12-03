@@ -213,6 +213,14 @@ integer would suffice. On our tiny curve Eve can count the steps. In a
 protocol using a cryptographic curve, Alice and Bob feed the result of
 the exchange to a key derivation function to obtain key material.
 
+Why choose a curve? One attraction is the size of the values Alice and
+Bob have to send. For example, NIST's 2020 comparison puts a finite-field
+group with a 3072-bit modulus and a suitable curve with a 256-bit
+base-point order at the same estimated 128-bit classical security
+strength :cite:`nist-key-strength-2020`. Those numbers describe the
+group parameters. How many bytes go on the wire also depends on how
+the protocol encodes its public values.
+
 Suppose Eve records the public exchange and the encrypted conversation.
 Even if both participants later erase their secret integers, Eve still
 has the public points. If she ever gains the ability to compute those

@@ -616,55 +616,20 @@ y`. This is pronounced “:math:`b` raised to the power :math:`x` is
 :math:`x`”. The equivalent of this in modular arithmetic is called a
 “discrete logarithm”.
 
-As with division, if you start from the definition as the inverse of a
-different operator, it's easy to come up with examples. For example,
-since :math:`3^6 \equiv 9 \pmod {15}`, we can define
-:math:`6 \equiv \log_3 9 \pmod {15}`. Unlike modular inverses, computing
-discrete logarithms is generally hard. There is no formal proof that computing
-discrete logarithms is *intrinsically* complex; we just haven't found any
-efficient algorithms to do it. Because this field has gotten extensive
-research and we still don't have very fast general algorithms, we
-consider it safe to base the security of protocols on the assumption
-that computing discrete logs is hard.
+For example, multiply by 3 repeatedly modulo 7. Starting at 1, we
+visit 3, 2, 6, 4, 5, and then 1 again. If someone hands us 4 and asks
+how many multiplications it took, we can count four. Ten would also
+work, since every six steps bring us back to the same place. The answer
+is determined modulo 6, the *order* of 3 in this group.
 
-There is one theoretical algorithm for computing discrete logarithms
-efficiently. However, it requires a quantum computer, which is a
-fundamentally different kind of computer from the classical computers we
-use today. While we can build such computers, we can only build very
-small ones. The limited size of our quantum computers strongly limits
-which problems we can solve. So far, they're much more in the realm of
-the kind of arithmetic a child can do in their head, than ousting the
-top of the line classical computers from the performance throne.
-
-The complexity of computing discrete logarithms, together with the
-relative simplicity of computing its inverse, modular exponentiation, is
-the basis for many public key cryptosystems. Common examples include the
-RSA encryption primitive, and the Diffie-Hellman key exchange protocol.
-
-While cryptosystems based on the discrete logarithm problem are
-currently considered secure with appropriate parameter choices, there
-are certainly ways that could change in the future. For example:
-
--  Theoretical breakthroughs in number theory could make discrete
-   logarithms significantly easier to compute than we currently think.
--  Technological breakthroughs in quantum computing could lead to large
-   enough quantum computers.
--  Technological breakthroughs in classical computing as well as the
-   continuous gradual increases in performance and decreases in cost
-   could increase the size of some problems that can be tackled using
-   classical computers.
-
-Discrete logarithm computation is tightly linked to the problem of
-number factorization. They are still areas of active mathematical
-research; the links between the two problems are still not thoroughly
-understood. That said, there are many similarities between the two:
-
--  Both are believed to be hard to compute on classical computers, but
-   neither has a proof of that fact.
--  They can both be efficiently computed on quantum computers using
-   Shor's algorithm.
--  Mathematical advances in one are typically quickly turned into
-   mathematical advances in the other.
+Diffie-Hellman uses groups where going forward is cheap and recovering
+the exponent is believed to be expensive on a classical computer.
+RSA also uses modular exponentiation, but it relies on a different
+problem. For RSA the exponent is public, and factoring the modulus
+would let someone compute the private key. Shor gave efficient quantum
+algorithms for both discrete logarithms and factoring :cite:`shor1997`.
+Putting either algorithm to work at a given key size requires a machine
+capable of carrying out the corresponding quantum computation.
 
 .. _multiplicative-order:
 
@@ -700,6 +665,10 @@ agree, so we can start there. We also include a special point called
 the *point at infinity*, written :math:`O`. It plays the part that zero
 plays in ordinary addition.
 
+Our equation is an example of the *short Weierstrass form*. You'll also
+encounter other ways to write a curve, including Montgomery and Edwards
+forms. The arithmetic formulas depend on the form you choose.
+
 What does it mean to add two points? Over the real numbers there's a
 picture for this form of curve. Draw a line through the two points,
 find its third intersection with the curve, then reflect that
@@ -731,6 +700,11 @@ What about a vertical line? The point opposite :math:`(5,1)` is
 Their sum is :math:`O`. In general, adding a point to its opposite
 gives :math:`O`, and adding :math:`O` to any point gives the point
 back. If a tangent is vertical, doubling gives :math:`O` too.
+
+We can swap the order of two points in a sum or change how we group
+several additions, and we'll still reach the same point. Together with
+the identity and inverses above, these rules make the points an
+*Abelian group*. They're why it's safe for Alice to regroup her steps.
 
 The elliptic curve discrete log problem
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
