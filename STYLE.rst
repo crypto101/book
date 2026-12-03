@@ -43,9 +43,9 @@ Building an explanation
 Prefer this progression when introducing a construction:
 
 1. State the problem and what the participants want to achieve.
-2. Explain the mechanism in words, defining each new term.
-3. Work through a small, concrete example.
-4. Introduce notation and connect each symbol to the example.
+2. Explain why the participants need the next step.
+3. Work through a small example, naming each input and where it came from.
+4. Use the same symbols in the general rule and the numerical substitution.
 5. Show the relevant failure or attack and what the result means.
 6. Explain the practical consequence and the construction's limits.
 
@@ -86,6 +86,13 @@ Subtracting 11 from Alice's noisy answer of 4 leaves 10 on the clock.
 It's closer to the mark for one (8) than the mark for zero (0). A reader
 can now point to the operation that required Bob's secret.
 
+Give randomness a purpose before describing how to sample it. In the
+one-bit example, Eve has the public key and could recognize a fixed
+encryption of zero by computing it herself. Now Alice has a reason to
+choose a fresh subset. Say how she does it (one independent fair coin
+per row), who sees the flips, and what a different set of flips would
+change for Bob and Eve.
+
 When a claim ends with "it depends on the parameters", pick a parameter
 that matters to this example. Keep the other inputs fixed and show a
 different outcome. If increasing the error makes Bob read a one where
@@ -112,6 +119,13 @@ distinguishing ciphertext, and recovering a key are different outcomes.
 Distinguish a weakness in a primitive from misuse of a sound primitive.
 Explain why the attack matters for an application.
 
+Name the security question before the protocol starts. Can Eve observe
+traffic, submit messages, replace a public key, or see Bob's response?
+Say which of those powers matter here. When a character accepts a
+message, ask what they have learned about its sender. Trace an
+impersonation claim to the exact asset at stake. Bob can keep his
+private key and still release Alice's records to the wrong person.
+
 Label toy parameters and deliberately vulnerable code. Explain which
 properties carry over to real systems. Separate historical constructions
 from present-day implementation guidance. Avoid unqualified claims such
@@ -131,6 +145,13 @@ within an explanation. Follow the local convention unless it is confusing:
 typically plaintext :math:`P`, ciphertext :math:`C`, and key :math:`k`.
 State the units and lengths, including whether a displayed value is a
 bit string, bytes, or an integer. Do not silently switch representations.
+
+Introduce each symbol when someone chooses, samples, receives, or
+computes its value. Give the index a job the reader can name, such as
+the row of a public key. For a calculation readers need to reproduce,
+use a displayed equation with ``.. math::``. Write the rule, substitute
+the example's numbers, and explain what the result lets someone do.
+Keep short labels inline so the reader can follow the sentence.
 
 Use subscripts for sequence indices and say what sequence is indexed.
 If both block and byte positions are needed, define a notation such as
