@@ -746,37 +746,83 @@ shortest length” permits answers an exact solver would have to reject.
 What does that tell us about cryptography?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-In the drawing, moving the dot at :math:`(5,3)` one square to the right
-gave Bob :math:`(6,3)`. In *learning with errors*, Bob does something
-like that on purpose. He uses a secret number to compute a list of
-answers, adds a small random error to each, and publishes the results.
-Let's see what knowing his number buys him.
+Alice wants to send Bob a bit. Eve knows Bob's public key and can run
+the same encryption procedure Alice uses. If that procedure always gave
+the same ciphertext for zero, Eve could encrypt zero herself and compare
+it with Alice's message. Alice needs several ways to send the same bit,
+all of which Bob can recognize.
 
-We'll do all our arithmetic modulo 17. Bob picks 4 as his secret
-number. His public multipliers are 2 and 5. The exact answers are
-:math:`2 \times 4 = 8` and :math:`5 \times 4 = 20`, which wraps to 3.
-Think of those answers as the coordinates of a point, :math:`(8,3)`.
-To see the lattice, let the secret range over all integers and plot the
-resulting points, including every copy obtained by moving a coordinate
-by a multiple of 17. Bob's secret picks out one point modulo 17. Suppose
-his two errors both happen to be +1. He publishes the pairs (2, 9) and
-(5, 4). Eve sees both multipliers and both noisy answers.
+Here's how Bob gives her those choices in a toy version of
+`Regev's encryption scheme <https://cims.nyu.edu/~regev/papers/qcrypto.pdf>`_.
+He makes a public key with two rows. Both use the same secret number,
+:math:`s`, which Bob chooses uniformly from 0 through 16. Suppose he
+draws :math:`s=4`. For each row :math:`i`, he independently draws a
+number :math:`a_i` uniformly from that same range. This is the number
+he'll multiply by :math:`s`. He also draws a small private error
+:math:`e_i` for that row. He publishes :math:`a_i` alongside the result
+:math:`b_i` of this calculation:
 
-Now Alice wants to send Bob a bit. She picks a random subset of the
-pairs. This time she picks both. She adds the multipliers to get 7 and
-the noisy answers to get 13. For a zero bit she leaves 13 alone. For a
-one bit she adds 8, about halfway around the clock. Suppose she sends a
-one. After wrapping, her ciphertext is :math:`(7,4)`.
+.. math::
 
-Bob knows that *every* exact answer was its multiplier times 4. So he
-can compute their exact sum from the 7 Alice sent him, even without
-knowing which pairs she picked. He gets :math:`7 \times 4 = 28`, or 11
-modulo 17. Subtracting 11 from the second number in the ciphertext
-leaves 10 modulo 17. That's Alice's 8 plus Bob's two errors. On the
-clock, 10 is two steps from 8 and seven steps from 0, so Bob reads a
-one. Had Alice sent a zero, he would have been left with 2 and read a
-zero. Eve sees the 7 as well. What she's missing is the 4 Bob used to
-turn it into 11.
+   b_i = (a_i s + e_i) \bmod 17.
+
+Suppose Bob draws :math:`a_1=2` and :math:`a_2=5`, and both errors
+happen to be +1. Let's fill in the two rows:
+
+.. math::
+
+   \begin{aligned}
+   b_1 &= (2 \times 4 + 1) \bmod 17 = 9,\\
+   b_2 &= (5 \times 4 + 1) \bmod 17 = 4.
+   \end{aligned}
+
+Alice and Eve both get the public key, the two pairs :math:`(2,9)`
+and :math:`(5,4)`. Where are the dots from the drawing? Before adding
+errors, Bob had the coordinates :math:`(8,3)`, since 20 wraps to 3.
+Let the secret range over all integers and include every copy obtained
+by moving either coordinate by a multiple of 17. Those exact points
+form a lattice. The two published answers give Eve the displaced point
+:math:`(9,4)`.
+
+To get a fresh starting value each time she encrypts, Alice privately
+flips an independent fair coin for each public row. Heads includes the
+row, tails skips it. She uses fresh flips even when she sends the same
+bit again. She adds the selected rows column by column. Call the sum
+of the first column :math:`u`. To send her bit :math:`m` she adds
+:math:`8m` to the second column's sum, giving :math:`v`. Adding 8
+puts a one about halfway around the clock from a zero, leaving Bob
+room to distinguish them even after the errors add up.
+
+Say Alice wants to send a one and flips two heads. She sends only
+:math:`(u,v)`:
+
+.. math::
+
+   \begin{aligned}
+   u &= (a_1+a_2) \bmod 17 = 7,\\
+   v &= (b_1+b_2+8m) \bmod 17 = (9+4+8) \bmod 17 = 4.
+   \end{aligned}
+
+Heads then tails would send the very same bit as :math:`(2,0)`,
+since :math:`9+8` wraps to zero. With only two coins, Eve can work
+out all four choices herself. The toy lets us see what the randomness
+does. Hiding the bit also requires enough rows and parameters for which the underlying *learning with errors* problem
+is hard.
+
+How does Bob read either ciphertext without knowing the coin flips?
+In the two-heads case, the exact part of Alice's sum is
+:math:`a_1s+a_2s=(a_1+a_2)s=us`. Whatever rows she picked, multiplying
+their first-column sum by his secret gives Bob their exact second-column
+sum before the errors. Subtracting it leaves the bit's offset and the
+selected errors. For the ciphertext :math:`(7,4)` he gets
+
+.. math::
+
+   (v-us) \bmod 17 = (4-7 \times 4) \bmod 17 = 10.
+
+That's Alice's 8 plus the two errors of 1. On the clock, 10 is two
+steps from 8 and seven steps from 0, so Bob reads a one. For the other
+ciphertext, :math:`(2,0)`, he'd get 9 and still read a one.
 
 What happens if we turn up the noise? Keep Bob's secret and Alice's
 choice of pairs, but give both rows an error of +3. Alice sends a zero.
