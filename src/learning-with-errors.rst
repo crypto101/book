@@ -64,8 +64,8 @@ Cryptographic parameters put that list far beyond a classroom exercise.
 How Bob reads one bit
 ~~~~~~~~~~~~~~~~~~~~~
 
-Alice needs several ways to encrypt each bit. If everyone used the same
-public rows every time, Eve could encrypt zero and one under Bob's
+Alice needs several ways to encrypt each bit. If Alice always summed the same known
+subset of rows, Eve could encrypt zero and one under Bob's
 public key and recognize the two results. Alice gets a fresh choice
 by privately flipping one independent fair coin per row each time she
 encrypts. Heads means include the row, tails means leave it out. Bob can
