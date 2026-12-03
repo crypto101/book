@@ -778,24 +778,39 @@ one. Had Alice sent a zero, he would have been left with 2 and read a
 zero. Eve sees the 7 as well. What she's missing is the 4 Bob used to
 turn it into 11.
 
-Our secret has only 17 possible values, so Eve could try them all.
-Real constructions use a vector of secret numbers. How hard it is to
-recover them depends on the dimension, the structure of the equations,
-and the size of the errors.
+What happens if we turn up the noise? Keep Bob's secret and Alice's
+choice of pairs, but give both rows an error of +3. Alice sends a zero.
+Bob subtracts the exact sum just as before. This time he's left with 6,
+which is two steps from 8 and six from 0. He reads a one. Both programs
+followed the instructions and still disagreed on the bit.
 
-A November 2026 paper
-gives quantum algorithms for several problems on structured lattices.
-Among them is an algorithm to find vectors within a factor of the
-shortest length on certain *module lattices*, where coordinates are
-grouped into blocks with polynomial arithmetic. The factor grows with
-the dimension. A second result recovers secrets for a family of noisy
-equations under specified conditions. The authors describe how the cost
-grows as the problems get larger and explicitly assess their algorithms
-as impractical at the parameter sets used by the ML-KEM key encapsulation mechanism
-and the ML-DSA signature scheme
-:cite:`anthropic-lattices`. To connect a result like this to a deployed
-key, ask which problem the algorithm solves, how good an answer it
-returns, and what it costs at the size of that key.
+Going the other way has a cost too. With zero error, Bob's first public
+pair would be (2, 8). Eve could divide 8 by 2 modulo 17 to recover his
+secret. Even with noise, our toy has only 17 candidate secrets to try.
+Real schemes use many secret coefficients and choose the error
+distribution together with the modulus and the ciphertext precision.
+Rounding a value to fit it into fewer bits introduces another error Bob
+has to absorb when he decodes.
+
+You'll meet these choices as a single name in a library API. For
+example, if a protocol specifies ML-KEM-768 for establishing a shared
+key, `FIPS 203, section 8 <https://doi.org/10.6028/NIST.FIPS.203>`_
+fixes how to sample the errors and how many bits to send per ciphertext
+coefficient. Its ciphertext takes 1,088 bytes. If you're sizing a
+handshake buffer, that's the number to budget for the ML-KEM ciphertext.
+Trimming a few more bits to fit a smaller buffer would change the wire
+format and the rounding error the receiver has to tolerate.
+
+The name also gives you a way to read a claim about an attack.
+A November 2026 paper gives quantum algorithms for certain *module
+lattices*, where coordinates are grouped into blocks with polynomial
+arithmetic. One result finds a vector within a factor of the shortest
+length. Another recovers secrets for certain families of noisy
+equations. If your protocol uses ML-KEM-768, the question is how much
+work it takes to recover a key at those particular parameters. The
+authors explicitly assess their algorithms as impractical at the
+parameter sets used by ML-KEM and the ML-DSA signature scheme
+:cite:`anthropic-lattices`.
 
 .. _elliptic-curves:
 
