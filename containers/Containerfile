@@ -1,9 +1,11 @@
-FROM ubuntu:22.04
+FROM docker.io/library/ubuntu:22.04
 
-RUN export DEBIAN_FRONTEND=noninteractive; \
+RUN set -eu; \
+    export DEBIAN_FRONTEND=noninteractive; \
     apt-get update; \
     apt-get install -y \
     git \
+    gettext \
     graphviz \
     latexmk \
     make \
@@ -20,6 +22,9 @@ RUN export DEBIAN_FRONTEND=noninteractive; \
     python3-sphinxcontrib.bibtex \
     python3-sphinxcontrib.svg2pdfconverter \
     ghostscript \
+    librsvg2-bin \
+    tini \
+    unzip \
     xindy
 
 RUN set -e; \
@@ -38,14 +43,11 @@ RUN git config --system --add safe.directory /repo
 RUN useradd -u 1001 runner
 
 # setup texlive to handle having no home directory
-ENV TEXMFVAR /tmp/texmf-var
-ENV TEXMFCACHE /tmp/texmf-cache
+ENV TEXMFVAR=/tmp/texmf-var
+ENV TEXMFCACHE=/tmp/texmf-cache
 
-# Add Tini
-ENV TINI_VERSION v0.19.0
-ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
-RUN chmod +x /tini
-ENTRYPOINT ["/tini", "--"]
+# Use the distribution's native binary on both amd64 and arm64.
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 USER runner
 WORKDIR /repo

@@ -22,14 +22,8 @@ well.
 Style guide
 ===========
 
-Pronoun gender
---------------
+Follow `STYLE.rst <STYLE.rst>`_ when writing or revising book content. It
+covers the audience, voice, explanations, notation, examples, references,
+illustrations, and translation considerations.
 
-Use gender-neutral pronouns where appropriate. For example, when
-talking about an attacker, use "they", "them", et cetera instead of
-"he" and "him" or "she" and "her".
-
-When talking about specific people, use the gender pronoun they
-prefer. Also use gendered pronouns when using placeholder names like
-Alice, Bob, Carol. Mallory could be of either gender, but she's a girl
-in Crypto 101.
+For translation contributions, see `TRANSLATING.rst <TRANSLATING.rst>`_.

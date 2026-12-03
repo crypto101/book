@@ -15,7 +15,7 @@ help:
 
 book: html latexpdf epub
 
-.PHONY: help book Makefile
+.PHONY: help book gettext tx_push tx_pull Makefile
 
 # Serve _build/html with Python built-in server
 serve: html
@@ -24,9 +24,10 @@ serve: html
 deploy: html
 	rsync -r $(BUILDDIR)/html/* multun@multun.net:/srv/www/crypto101.multun.net/
 
-tx_push:
-	# regenerate the .pot translatable strings files
-	$(SPHINXBUILD) -M gettext "$(SOURCEDIR)" $(DEFAULT_BUILDDIR)
+gettext:
+	$(SPHINXBUILD) -M gettext "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
+
+tx_push: gettext
 	# push the strings to transifex
 	tx push -s
 

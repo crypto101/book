@@ -12,23 +12,29 @@ Block ciphers
 Description
 ~~~~~~~~~~~
 
-A :term:`block cipher` is an algorithm that encrypts blocks of a
-fixed length. The encryption function :math:`E` transforms
-plaintext blocks :math:`P` into ciphertext blocks :math:`C` by using a
-secret key :math:`k`:
+A :term:`block cipher` encrypts one fixed-size sequence of bits at a
+time. That sequence is called a *block*, and its length is the cipher's
+*block size*. For example, a cipher with a 128-bit block size takes
+128 bits of plaintext and produces 128 bits of ciphertext.
+
+The key is a separate input. Its length is the *key size*, which need
+not match the block size. :term:`Keyspace` is the set of possible keys.
+
+For now, we're looking at what happens to one block. Encrypting a
+longer message requires a way to use the block cipher repeatedly. We'll
+see how to do that in the chapter on :doc:`stream-ciphers`.
+
+We write the encryption function as :math:`E`, the plaintext block as
+:math:`P`, the ciphertext block as :math:`C`, and the secret key as
+:math:`k`:
 
 .. math::
 
    C = E(k, P)
 
-Plaintext and ciphertext blocks are sequences of bits and always match in size. The 
-block cipher's *block size* is a fixed size. :term:`Keyspace` is the set of all possible keys.
-
-Once we encrypt plaintext blocks into ciphertext blocks, they are later
-decrypted to recover original plaintext block. The original plaintext block
-:math:`P` is produced using a decryption function :math:`D`. It takes the
-ciphertext block :math:`C` and the key :math:`k` (same as the one used to
-encrypt the block) as inputs.
+Decryption reverses this operation. The decryption function :math:`D`
+takes the ciphertext block and the same key, and recovers the original
+plaintext block:
 
 .. math::
 
@@ -38,6 +44,7 @@ Or, visually represented in blocks:
 
 .. figure:: Illustrations/BlockCipher/BlockCipher.svg
    :align: center
+   :alt: Encryption maps a plaintext block P to a ciphertext block C using key k; decryption reverses the mapping with the same key.
 
 A block cipher is an example of a :term:`symmetric-key encryption` scheme, also
 known as a :term:`secret-key encryption` scheme. The same secret
@@ -45,45 +52,57 @@ key is used for both encryption and decryption. Later in the book, we contrast t
 with :term:`public-key encryption` algorithms, which have a distinct key for
 encryption and decryption.
 
-A block cipher is a *keyed permutation*. It is a *permutation* because 
-the block cipher maps each possible block to another block. It is 
-also a *keyed* permutation because the key determines exactly which 
-blocks map to which. It is important for the block cipher to be a permutation because the
-recipient must map blocks back to the original blocks.
+For a fixed key, a block cipher maps each possible input block to one
+output block. No two different inputs can have the same output:
+otherwise, decryption couldn't tell which input to recover. This
+one-to-one mapping of the possible block values is called a
+*permutation*. The key selects the mapping, so a block cipher is a
+*keyed permutation*.
 
-We illustrate this by looking at a block cipher with an impractical,
-tiny 4-bit block size. :math:`2^4 = 16` possible blocks. Since each
-of the blocks map to a hexadecimal digit, we represent the blocks
-by that digit. :numref:`fig-BlockCipherBlocks`
-illustrates blocks that the cipher operates on.
+Let's illustrate this with an impractical, tiny 4-bit block size. Each
+of the four bits can be 0 or 1, so one block can have
+:math:`2^4 = 16` different values, from ``0000`` to ``1111``. These are
+the possible values of one block, not 16 positions in a message.
+
+Each 4-bit value fits in one hexadecimal digit: ``0`` represents
+``0000``, ``1`` represents ``0001``, and so on up to ``F``, which
+represents ``1111``. :numref:`fig-BlockCipherBlocks` shows these values.
 
 
 .. _fig-BlockCipherBlocks:
 
 .. figure:: Illustrations/BlockCipher/AllNodes.svg
    :align: center
+   :alt: Sixteen possible 4-bit block values, labeled 0 through F in hexadecimal.
 
-   All 16 nodes operated on by the block cipher. Each node is designated by a hexadecimal digit.
+   All 16 possible values of a 4-bit block, labeled in hexadecimal.
 
-Once we select a secret key, the block cipher uses it to determine
-the encryption of any given block. We illustrate that
-relationship with an arrow. The tail of the arrow has the block
-encrypted with :math:`E` under key :math:`k` and the arrowhead is mapped to the block.
+In :numref:`fig-BlockCipherEncryption`, an arrow goes from a plaintext
+value to the ciphertext value it encrypts to under one particular key.
+For example, the arrow from ``9`` to ``1`` means that encrypting
+``1001`` produces ``0001``. Each value has exactly one outgoing arrow
+and one incoming arrow. The cipher replaces block values; it does not
+rearrange the positions of blocks in a message.
 
 .. _fig-BlockCipherEncryption:
 
 .. figure:: Illustrations/BlockCipher/Encryption.svg
    :align: center
+   :alt: A permutation of 16 block values under one key. Arrows run from each plaintext value to its ciphertext value, including 9 to 1.
 
    An encryption permutation made by a block cipher under a particular key :math:`k`.
 
-In :numref:`fig-BlockCipherEncryption`, note
-that the permutation is not just one big cycle. It contains a large cycle of
-7 elements, and several smaller cycles of 4, 3 and 2 elements each. It is
-also perfectly possible that an element encrypts to itself. This is to
-be expected when selecting random permutations, which is approximately
-what a block cipher is doing; it doesn't demonstrate a bug in the block
-cipher.
+If you follow the arrows repeatedly, you eventually return to your
+starting value. Such a loop is called a *cycle*. For example, ``0``
+maps to ``F``, and ``F`` maps back to ``0``: a cycle of length 2.
+The other cycles in this figure have lengths 7, 4, and 3. Following a
+cycle is a way to inspect the mapping; it is not an instruction to
+encrypt a message repeatedly.
+
+A value can also map to itself, forming a cycle of length 1. That
+means the plaintext and ciphertext block have exactly the same bits
+for that value and key. Such a *fixed point* is possible in a random
+permutation, so its presence alone does not show that a cipher is broken.
 
 When you decrypt instead of encrypt, the block cipher 
 computes the inverse permutation. In :numref:`fig-BlockCipherDecryption`,
@@ -94,6 +113,7 @@ in the opposite direction.
 
 .. figure:: Illustrations/BlockCipher/Decryption.svg
    :align: center
+   :alt: The encryption arrows reversed, so each ciphertext value maps back to its original plaintext value.
 
    The decryption permutation produced by the block cipher under the same key
    :math:`k`. It is the inverse of the encryption permutation in that all arrowheads
@@ -108,12 +128,13 @@ arrows, as you can see in :numref:`fig-BlockCipherEncryptionDifferentKey`.
 
 .. figure:: Illustrations/BlockCipher/Encryption2.svg
    :align: center
+   :alt: A different key selects a different permutation of the same 16 block values, with two values mapping to themselves.
 
    An encryption permutation produced by the block cipher under a different key.
 
-In this illustration, you'll even notice that there are two permutations
-of length 1: an element that maps to itself. This is again something to
-be expected when selecting random permutations.
+In this illustration, there are two cycles of length 1: two values
+that map to themselves. These are fixed points within one permutation,
+not separate permutations.
 
 Knowing a bunch of (input, output) pairs for a given key shouldn't give
 you any information about any other (input, output) pairs under that
