@@ -17,13 +17,13 @@ like the clock in the :ref:`modular arithmetic appendix <modular-arithmetic>`.
 Here are three examples. You get to see Bob's scratch work. Eve, who
 can read everything Bob publishes, sees only the first and last columns.
 
-================  ====================  =====  ================
-Public pair       Exact answer mod 17   Error  Published answer
-================  ====================  =====  ================
-(2, 1)            11                    +1     12
-(4, 3)            10                    -1      9
-(1, 3)             1                    +1      2
-================  ====================  =====  ================
+==========  ==========  ==========  ==========
+Pair        Exact       Error       Published
+==========  ==========  ==========  ==========
+(2, 1)      11          +1          12
+(4, 3)      10          -1           9
+(1, 3)       1          +1           2
+==========  ==========  ==========  ==========
 
 Bob uses the same secret in every row. If all the errors were zero,
 each row would be an exact equation in his two unknowns. With enough
