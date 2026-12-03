@@ -143,10 +143,9 @@ protocol can then derive keys for protecting messages. FIPS 203 specifies
 the encoding, ciphertext checks, and other steps that our one-bit example
 leaves out. Alice still needs an authentic copy of Bob's public key.
 
-What if Eve tells Bob she's Alice? Eve can perform encapsulation herself
-with Bob's public key. She gets a shared key she knows, and Bob gets the
-same key when he decapsulates her ciphertext. His private decapsulation
-key stays with him. But if he sends Alice's private records encrypted
-under that shared key, Eve can read them. Before releasing those records
-Bob needs a protocol that authenticates Alice, binds her identity to this
-exchange, and checks that she's allowed to see them.
+Bob still faces the :ref:`peer authentication problem from
+Diffie-Hellman <remaining-problems-3>`. Anyone with Bob's public key
+can encapsulate a fresh shared secret for him. If Eve does that and
+introduces herself as Alice, she knows the key for her own exchange
+with Bob. Before sending Alice's records over that channel, Bob needs
+to verify that Alice is the peer in this particular exchange.
